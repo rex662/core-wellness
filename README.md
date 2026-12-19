@@ -1,36 +1,54 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Core Wellness storefront
 
-## Getting Started
+Headless storefront: Next.js (App Router, TypeScript, Tailwind v4) on the Shopify Storefront API.
+Checkout happens on Shopify's hosted checkout, so payments, tax and orders stay on Shopify.
 
-First, run the development server:
+## Run it
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cp .env.example .env.local   # fill in your store, or leave empty to use the mock.shop demo store
+npm install
+npm run dev                  # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## How it fits together
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Area | Where |
+| --- | --- |
+| Shopify GraphQL client, queries, types | `lib/shopify/` (`server-only`, tokens never reach the browser) |
+| Cart server actions (cookie-backed `cartId`) | `lib/cart/actions.ts` |
+| Cart UI state, optimistic quantity updates | `components/cart/` |
+| Design tokens (colors, type, radii, motion) | `app/globals.css` `@theme` block |
+| Webhook → cache invalidation | `app/api/revalidate/route.ts` |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+**Caching.** Catalog reads use `"use cache"` + `cacheTag("products" | "collections")` + `cacheLife("days")`
+(Next 16 Cache Components). Product or collection changes in Shopify call the webhook, which runs
+`revalidateTag(tag, "max")`. The cart is never cached.
 
-## Learn More
+**Cart.** An httpOnly `cartId` cookie points to a Shopify cart. Server actions create the cart and add,
+update or remove lines through the Cart API, then the checkout button redirects to `cart.checkoutUrl`.
+Expired or completed carts are detected and replaced automatically.
 
-To learn more about Next.js, take a look at the following resources:
+**Subscriptions.** If a product has selling plans (e.g. from a subscription app), the product page shows
+a "Subscribe & save" option and sends `sellingPlanId` with the cart line.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Shopify setup
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+1. Install the **Headless** sales channel, create a storefront, and enable Storefront API permissions
+   for products, collections and checkouts/carts.
+2. Copy the public token (and optionally the private token) into `.env.local`.
+3. Publish products to the Headless channel.
+4. Optional: Settings → Notifications → Webhooks, add `products/create|update|delete` and
+   `collections/create|update|delete` pointing at `https://YOUR_DOMAIN/api/revalidate`, and put the
+   signing key in `SHOPIFY_WEBHOOK_SECRET`.
 
-## Deploy on Vercel
+## Deploy
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+No host-specific SDKs are used; config is plain `process.env`.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **Vercel:** import the repo and add the env vars.
+- **Cloudflare Workers:** use [OpenNext for Cloudflare](https://opennext.js.org/cloudflare) (`@opennextjs/cloudflare`).
+- **Node VPS / Docker:** `npm run build` then `node .next/standalone/server.js`, after copying
+  `.next/static` to `.next/standalone/.next/static` and `public` to `.next/standalone/public`.
+  Note the default Next cache is in-memory per process; for multiple instances configure a shared
+  `cacheHandlers` entry (e.g. Redis).
