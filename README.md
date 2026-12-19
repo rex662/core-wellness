@@ -42,6 +42,30 @@ a "Subscribe & save" option and sends `sellingPlanId` with the cart line.
    `collections/create|update|delete` pointing at `https://YOUR_DOMAIN/api/revalidate`, and put the
    signing key in `SHOPIFY_WEBHOOK_SECRET`.
 
+### Content the design expects from Shopify
+
+- **Product handles**: the home, shop and drawer link to three hero products. Defaults are
+  `the-ritual-box`, `the-15-day-reset` and `the-week`; override with `NEXT_PUBLIC_HANDLE_RITUAL_BOX`,
+  `NEXT_PUBLIC_HANDLE_RESET` and `NEXT_PUBLIC_HANDLE_WEEK`.
+- **Subscribe & save**: attach a selling plan (Shopify Subscriptions or any subscription app) to a
+  product and the product page shows the subscribe option with its discount.
+- **Shop filters**: tag products `starter` or `gift` for the Starter and Gifts chips.
+- **Metafields** (Settings → Custom data → Products, expose to Storefront API):
+  `custom.subtitle` (single line text, shown under product titles), and `reviews.rating` /
+  `reviews.rating_count` (written by most review apps; the rating row is hidden without them).
+- **Privacy page**: `/privacy` renders the policy from Settings → Policies.
+
+### Optional settings
+
+| Variable | What it does |
+| --- | --- |
+| `SHOPIFY_ACCOUNT_URL` | Where the account icon sends people (Shopify customer accounts). |
+| `NEWSLETTER_WEBHOOK_URL` | Receives `{ "email": "..." }` from the sign-up forms. |
+| `NEXT_PUBLIC_CONTACT_URL` | Target of the FAQ "Contact us" buttons, e.g. `mailto:` or a contact page. |
+
+The three customer reviews and the journal cards are sample content in `lib/content.ts` and
+`app/journal/page.tsx`; replace them before launch.
+
 ## Deploy
 
 No host-specific SDKs are used; config is plain `process.env`.

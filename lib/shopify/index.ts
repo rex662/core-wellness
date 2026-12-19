@@ -233,3 +233,17 @@ export async function removeFromCart(cartId: string, lineIds: string[]): Promise
   assertNoUserErrors(data.cartLinesRemove.userErrors);
   return reshapeCart(data.cartLinesRemove.cart)!;
 }
+
+export type ShopPolicy = { title: string; body: string; url: string };
+type PolicyField = "privacyPolicy" | "refundPolicy" | "shippingPolicy" | "termsOfService";
+
+/** A legal policy as written in Shopify admin (Settings → Policies). Policies have no webhook, so they refresh daily. */
+export async function getShopPolicy(field: PolicyField): Promise<ShopPolicy | undefined> {
+  "use cache";
+  cacheTag("policies");
+  cacheLife("days");
+  const data = await shopifyFetch<{ shop: Partial<Record<PolicyField, ShopPolicy | null>> }>({
+    query: `query ShopPolicy { shop { ${field} { title body url } } }`,
+  });
+  return data.shop[field] ?? undefined;
+}
