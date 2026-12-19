@@ -62,6 +62,12 @@ export type Product = {
   seo: SEO;
   tags: string[];
   updatedAt: string;
+  productType: string;
+  /** Metafield custom.subtitle, e.g. "28 strips · Four weeks of daily care" */
+  subtitle: Maybe<{ value: string }>;
+  /** Standard Shopify review metafields, filled by most review apps. */
+  rating: Maybe<{ value: string }>;
+  ratingCount: Maybe<{ value: string }>;
 };
 
 export type Collection = {

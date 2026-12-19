@@ -10,7 +10,7 @@ import {
   useTransition,
   type ReactNode,
 } from "react";
-import { addItem, updateItemQuantity } from "@/lib/cart/actions";
+import { addItem, updateItemQuantity, type AddLineInput } from "@/lib/cart/actions";
 import type { Cart } from "@/lib/shopify/types";
 
 type CartContextValue = {
@@ -21,7 +21,7 @@ type CartContextValue = {
   open: () => void;
   close: () => void;
   hydrate: (cart: Cart | undefined) => void;
-  add: (input: { merchandiseId: string; quantity?: number; sellingPlanId?: string }) => Promise<boolean>;
+  add: (input: AddLineInput | AddLineInput[]) => Promise<boolean>;
   setQuantity: (lineId: string, quantity: number) => void;
 };
 

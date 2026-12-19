@@ -24,20 +24,18 @@ async function setCartCookie(cartId: string) {
 
 export type CartActionResult = { cart?: Cart; error?: string };
 
-export async function addItem(input: {
-  merchandiseId: string;
-  quantity?: number;
-  sellingPlanId?: string;
-}): Promise<CartActionResult> {
-  const line = {
-    merchandiseId: input.merchandiseId,
-    quantity: Math.max(1, Math.min(99, input.quantity ?? 1)),
-    ...(input.sellingPlanId ? { sellingPlanId: input.sellingPlanId } : {}),
-  };
+export type AddLineInput = { merchandiseId: string; quantity?: number; sellingPlanId?: string };
+
+export async function addItem(input: AddLineInput | AddLineInput[]): Promise<CartActionResult> {
+  const lines = (Array.isArray(input) ? input : [input]).slice(0, 10).map((l) => ({
+    merchandiseId: l.merchandiseId,
+    quantity: Math.max(1, Math.min(99, l.quantity ?? 1)),
+    ...(l.sellingPlanId ? { sellingPlanId: l.sellingPlanId } : {}),
+  }));
   try {
     const existing = await loadCart();
-    if (existing) return { cart: await addToCart(existing.id, [line]) };
-    const cart = await createCart([line]);
+    if (existing) return { cart: await addToCart(existing.id, lines) };
+    const cart = await createCart(lines);
     await setCartCookie(cart.id);
     return { cart };
   } catch (e) {

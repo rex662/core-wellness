@@ -65,6 +65,10 @@ export const productFragment = /* GraphQL */ `
       }
     }
     seo { title description }
+    productType
+    subtitle: metafield(namespace: "custom", key: "subtitle") { value }
+    rating: metafield(namespace: "reviews", key: "rating") { value }
+    ratingCount: metafield(namespace: "reviews", key: "rating_count") { value }
   }
   ${imageFragment}
 `;
